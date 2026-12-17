@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnet de Grimpe — Suivi Élèves & Enseignant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#162032',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom scrollbar for smooth tablet/desktop tables */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm">
+            <!-- Climbing Carabiner / Mountain SVG Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 20l5.5-9 4 5.5L16.5 11 21 20H3z" />
+              <circle cx="15" cy="6" r="2.2" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+              Carnet de Grimpe
+            </h1>
+            <p class="text-xs text-slate-500 font-medium">Suivi d’activité escalade • SAE &amp; Entraînement</p>
+          </div>
+        </div>
+
+        <!-- Mobile quick status badge -->
+        <span id="entry-count-badge-mobile" class="sm:hidden inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          0 saisies
+        </span>
+      </div>
+
+      <!-- Mode Switcher (Vue Élève / Vue Enseignant) -->
+      <div class="flex items-center gap-2">
+        <div role="tablist" aria-label="Choisir le mode" class="w-full sm:w-auto grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button
+            id="tab-student"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            onclick="switchMode('student')"
+            class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span>Vue Élève</span>
+          </button>
+
+          <button
+            id="tab-teacher"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            onclick="switchMode('teacher')"
+            class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Vue Enseignant</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- ===================================================================== -->
+    <!-- VUE ÉLÈVE                                                             -->
+    <!-- ===================================================================== -->
+    <section id="view-student" class="space-y-6 fade-in">
+      <!-- Student Identity Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1">
+            <!-- Quick Select Existing Student -->
+            <div>
+              <label for="student-quick-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Sélectionner un élève existant
+              </label>
+              <select
+                id="student-quick-select"
+                onchange="handleQuickStudentSelect(this.value)"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+                <option value="">-- Choisir ou saisir ci-contre --</option>
+              </select>
+            </div>
+
+            <!-- Custom Name / First Name Input -->
+            <div>
+              <label for="student-name-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Prénom &amp; Nom de l’élève <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="student-name-input"
+                type="text"
+                placeholder="Ex. : Léa Moreau"
+                oninput="handleStudentIdentityChange()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+            </div>
+
+            <!-- Class / Group Input -->
+            <div>
+              <label for="student-group-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Classe / Groupe
+              </label>
+              <input
+                id="student-group-input"
+                type="text"
+                placeholder="Ex. : 2nde B — Groupe A"
+                oninput="handleStudentIdentityChange()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+            <div class="text-left lg:text-right">
+              <span class="block text-xs text-slate-500">Grimpeur actif</span>
+              <span id="active-student-display" class="text-sm font-bold text-emerald-700">Non renseigné</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Layout on Desktop: Form Left (5 cols), Stats & History Right (7 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Climb Entry Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Enregistrer une voie ou un bloc</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Remplissez vos informations de grimpe après l’effort.</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Nouvelle saisie
+            </span>
+          </div>
+
+          <form id="climb-form" onsubmit="handleClimbSubmit(event)" class="space-y-4">
+            <!-- Discipline & Route Name -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="climb-discipline" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Type
+                </label>
+                <select
+                  id="climb-discipline"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                  <option value="Voie">Voie</option>
+                  <option value="Bloc">Bloc</option>
+                  <option value="Traversée">Traversée</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="climb-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Nom ou N° voie / bloc <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="climb-name"
+                  type="text"
+                  required
+                  placeholder="Ex. : Voie n°14 — La Dalle Bleue"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+              </div>
+            </div>
+
+            <!-- Grade / Difficulty & Date -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="climb-grade" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Cotation / Niveau <span class="text-rose-600">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onclick="toggleCustomGrade()"
+                    class="text-[11px] font-semibold text-emerald-700 hover:underline">
+                    Niveau perso
+                  </button>
+                </div>
+                <select
+                  id="climb-grade"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                  <option value="4a">4a (Initiation)</option>
+                  <option value="4b">4b</option>
+                  <option value="4c">4c</option>
+                  <option value="5a">5a (Facile)</option>
+                  <option value="5b" selected>5b</option>
+                  <option value="5c">5c</option>
+                  <option value="6a">6a (Intermédiaire)</option>
+                  <option value="6a+">6a+</option>
+                  <option value="6b">6b</option>
+                  <option value="6b+">6b+</option>
+                  <option value="6c">6c</option>
+                  <option value="6c+">6c+</option>
+                  <option value="7a">7a (Confirmé)</option>
+                  <option value="7a+">7a+</option>
+                  <option value="7b">7b</option>
+                  <option value="7c">7c</option>
+                  <option value="8a">8a</option>
+                </select>
+                <input
+                  id="climb-grade-custom"
+                  type="text"
+                  placeholder="Ex. : Vert / Niveau 2"
+                  class="hidden mt-2 w-full rounded-xl border border-emerald-400 bg-emerald-50/40 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+              </div>
+
+              <div>
+                <label for="climb-date" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Date de séance <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="climb-date"
+                  type="date"
+                  required
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+              </div>
+            </div>
+
+            <!-- Status / Ascent Style -->
+            <div>
+              <label for="climb-status" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Statut / Mode d’ascension <span class="text-rose-600">*</span>
+              </label>
+              <select
+                id="climb-status"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                <option value="Réussi en tête">Réussi en tête</option>
+                <option value="Réussi en moulinette" selected>Réussi en moulinette</option>
+                <option value="Bloc réussi (à vue / flash)">Bloc réussi (à vue / flash)</option>
+                <option value="Bloc réussi (avec essais)">Bloc réussi (avec essais)</option>
+                <option value="Essai en cours / Projet">Essai en cours / Projet</option>
+                <option value="Chute / Repos sur corde">Chute / Repos sur corde</option>
+              </select>
+            </div>
+
+            <!-- Profile / Style Tags -->
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Profil / Style de grimpe
+              </span>
+              <div id="style-chips" class="flex flex-wrap gap-2">
+                <!-- Populated & toggled via JS -->
+              </div>
+            </div>
+
+            <!-- Effort / Perceived Difficulty Slider -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="climb-effort" class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Ressenti d’effort (1 à 10)
+                </label>
+                <span id="effort-value-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
+                  6 / 10 — Soutenu
+                </span>
+              </div>
+              <input
+                id="climb-effort"
+                type="range"
+                min="1"
+                max="10"
+                value="6"
+                oninput="updateEffortBadge(this.value)"
+                class="w-full accent-emerald-600 cursor-pointer" />
+            </div>
+
+            <!-- Observations / Key Points -->
+            <div>
+              <label for="climb-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Ressentis, points clés &amp; remarques
+              </label>
+              <textarea
+                id="climb-notes"
+                rows="3"
+                placeholder="Ex. : Bonne pose de pieds en dalle, bras tendus, bien géré le crux à mi-voie..."
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none"></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Enregistrer la réalisation</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Student Quick Stats & Personal History -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span class="text-xs font-semibold text-slate-500 block">Voies / Blocs</span>
+              <span id="student-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1 block">0</span>
+              <span id="student-kpi-success" class="text-[11px] font-medium text-emerald-700 mt-0.5 block">0 réussi(s)</span>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span class="text-xs font-semibold text-slate-500 block">Cotation max</span>
+              <span id="student-kpi-max-grade" class="text-2xl font-extrabold text-emerald-700 mt-1 block">—</span>
+              <span class="text-[11px] font-medium text-slate-400 mt-0.5 block">Niveau atteint</span>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span class="text-xs font-semibold text-slate-500 block">En tête</span>
+              <span id="student-kpi-lead" class="text-2xl font-extrabold text-slate-900 mt-1 block">0</span>
+              <span class="text-[11px] font-medium text-slate-400 mt-0.5 block">Réalisations</span>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span class="text-xs font-semibold text-slate-500 block">Effort moyen</span>
+              <span id="student-kpi-effort" class="text-2xl font-extrabold text-slate-900 mt-1 block">—</span>
+              <span class="text-[11px] font-medium text-slate-400 mt-0.5 block">Sur 10</span>
+            </div>
+          </div>
+
+          <!-- Grade Breakdown Bar Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Répartition par niveau / cotation</h3>
+              <span id="student-breakdown-subtitle" class="text-xs text-slate-500">Tous les enregistrements</span>
+            </div>
+            <div id="student-grade-breakdown" class="space-y-2.5">
+              <p class="text-sm text-slate-400 py-4 text-center">Aucune donnée à afficher.</p>
+            </div>
+          </div>
+
+          <!-- Student History List -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Historique des réalisations</h3>
+                <p id="student-history-subtitle" class="text-xs text-slate-500">Liste chronologique des passages enregistrés</p>
+              </div>
+              <span id="student-history-count" class="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                0 entrée
+              </span>
+            </div>
+
+            <div id="student-history-list" class="space-y-3">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VUE ENSEIGNANT                                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-teacher" class="hidden space-y-6 fade-in">
+
+      <!-- Teacher Top Summary & Export Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Tableau de bord Enseignant</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Suivez l’activité de chaque élève, filtrez par séance ou cotation et exportez le bilan.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onclick="exportFilteredCSV()"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Exporter CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="restoreDemoData()"
+              class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Réinitialiser exemples</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openClearConfirmModal()"
+              class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Tout effacer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Global Class KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-5">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500">Élèves actifs</span>
+            <p id="teacher-kpi-students" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500">Total saisies (filtrées)</span>
+            <p id="teacher-kpi-climbs" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500">Cotation max groupe</span>
+            <p id="teacher-kpi-max-grade" class="text-2xl font-extrabold text-slate-900 mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500">Taux de réussite</span>
+            <p id="teacher-kpi-success-rate" class="text-2xl font-extrabold text-slate-900 mt-1">—</p>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-5 mt-5 border-t border-slate-100">
+          <div>
+            <label for="filter-student" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Élève
+            </label>
+            <select
+              id="filter-student"
+              onchange="renderTeacherView()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+              <option value="ALL">Tous les élèves</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-group" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Classe / Groupe
+            </label>
+            <select
+              id="filter-group"
+              onchange="renderTeacherView()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+              <option value="ALL">Toutes les classes</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-grade" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Cotation / Niveau
+            </label>
+            <select
+              id="filter-grade"
+              onchange="renderTeacherView()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+              <option value="ALL">Toutes cotations</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Séance / Date
+            </label>
+            <input
+              id="filter-date"
+              type="date"
+              onchange="renderTeacherView()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+          </div>
+
+          <div class="flex items-end">
+            <button
+              type="button"
+              onclick="resetTeacherFilters()"
+              class="w-full py-2 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition">
+              Réinitialiser filtres
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Cards Per Student -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Synthèse par élève</h3>
+            <p class="text-xs text-slate-500">Cliquez sur un élève pour filtrer rapidement ses saisies ci-dessous.</p>
+          </div>
+          <span id="student-summary-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            0 élève
+          </span>
+        </div>
+
+        <div id="teacher-student-summaries" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- Detailed Entries Table (Responsive + Mobile Cards) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Détail des voies et blocs enregistrés</h3>
+            <p class="text-xs text-slate-500">Consultez les styles, statuts et remarques de chaque grimpeur.</p>
+          </div>
+          <span id="teacher-entries-count" class="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+            0 saisie
+          </span>
+        </div>
+
+        <!-- Desktop / Tablet Table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                <th class="py-3 px-3 rounded-tl-xl">Date</th>
+                <th class="py-3 px-3">Élève &amp; Classe</th>
+                <th class="py-3 px-3">Voie / Bloc</th>
+                <th class="py-3 px-3">Cotation</th>
+                <th class="py-3 px-3">Statut</th>
+                <th class="py-3 px-3">Profil / Effort</th>
+                <th class="py-3 px-3">Observations</th>
+                <th class="py-3 px-3 rounded-tr-xl text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-entries-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card List -->
+        <div id="teacher-entries-cards" class="md:hidden space-y-3">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirmation Modal for Clearing All Data (replaces browser confirm()) -->
+  <div id="clear-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 fade-in">
+      <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Effacer toutes les saisies ?</h3>
+      <p class="text-sm text-slate-600 mt-1.5">
+        Cette action supprimera toutes les voies et blocs enregistrés dans le navigateur. Vous pourrez toujours recharger les exemples à tout moment.
+      </p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          onclick="closeClearConfirmModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+          Annuler
+        </button>
+        <button
+          type="button"
+          onclick="confirmClearAllData()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white shadow-sm transition">
+          Effacer tout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+    Carnet de Grimpe — Données enregistrées localement dans votre navigateur • Conçu pour la pratique en salle ou SAE.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'carnet_grimpe_entries_v1';
+    const ACTIVE_STUDENT_KEY = 'carnet_grimpe_active_student_v1';
+
+    const STYLE_OPTIONS = [
+      'Dalle',
+      'Dévers',
+      'Vertical',
+      'Technique',
+      'Physique',
+      'Continuité',
+      'Adhérence',
+      'Bidoigts / Réglettes'
+    ];
+
+    // Ordered climbing grades for comparison & sorting
+    const GRADE_RANK_MAP = {
+      '4a': 1, '4b': 2, '4c': 3,
+      '5a': 4, '5a+': 4.5,
+      '5b': 5, '5b+': 5.5,
+      '5c': 6, '5c+': 6.5,
+      '6a': 7, '6a+': 7.5,
+      '6b': 8, '6b+': 8.5,
+      '6c': 9, '6c+': 9.5,
+      '7a': 10, '7a+': 10.5,
+      '7b': 11, '7b+': 11.5,
+      '7c': 12, '7c+': 12.5,
+      '8a': 13
+    };
+
+    // Realistic French climbing demo data
+    function getDemoEntries() {
+      const today = new Date();
+      const daysAgo = (n) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() - n);
+        return d.toISOString().split('T')[0];
+      };
+
+      return [
+        {
+          id: 'demo-1',
+          studentName: 'Léa Moreau',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Voie',
+          climbName: 'Voie n°04 — Le Pilier Jaune',
+          grade: '5b',
+          date: daysAgo(7),
+          status: 'Réussi en moulinette',
+          styles: ['Dalle', 'Technique'],
+          effort: 5,
+          notes: 'Très fluide sur les petits pieds, bien pensé à garder le bassin près du mur.'
+        },
+        {
+          id: 'demo-2',
+          studentName: 'Léa Moreau',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Voie',
+          climbName: 'Voie n°11 — Élan Vital',
+          grade: '5c',
+          date: daysAgo(2),
+          status: 'Réussi en tête',
+          styles: ['Vertical', 'Continuité'],
+          effort: 7,
+          notes: 'Première voie en tête de la séance ! Bonne gestion du souffle avant le bac final.'
+        },
+        {
+          id: 'demo-3',
+          studentName: 'Léa Moreau',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Bloc',
+          climbName: 'Bloc Rouge n°3',
+          grade: '6a',
+          date: daysAgo(0),
+          status: 'Essai en cours / Projet',
+          styles: ['Dévers', 'Physique'],
+          effort: 8,
+          notes: 'J’ai trouvé le mouvement d’épaule, il me manque un peu de gainage sur le jeté.'
+        },
+        {
+          id: 'demo-4',
+          studentName: 'Lucas Bernard',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Voie',
+          climbName: 'Voie n°09 — La Faille',
+          grade: '6a',
+          date: daysAgo(7),
+          status: 'Réussi en tête',
+          styles: ['Dévers', 'Physique'],
+          effort: 7,
+          notes: 'Passage physique au milieu, j’ai pris un court repos avant le dernier réta.'
+        },
+        {
+          id: 'demo-5',
+          studentName: 'Lucas Bernard',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Voie',
+          climbName: 'Voie n°18 — Arête du Vent',
+          grade: '6b',
+          date: daysAgo(2),
+          status: 'Chute / Repos sur corde',
+          styles: ['Technique', 'Adhérence'],
+          effort: 9,
+          notes: 'Chute au 5e point sur une réglette fuyante. À retravailler avec plus de précision.'
+        },
+        {
+          id: 'demo-6',
+          studentName: 'Lucas Bernard',
+          groupName: '2nde B — Groupe A',
+          discipline: 'Bloc',
+          climbName: 'Bloc Noir n°7',
+          grade: '6b',
+          date: daysAgo(0),
+          status: 'Bloc réussi (avec essais)',
+          styles: ['Dévers', 'Physique'],
+          effort: 8,
+          notes: 'Validé au 4e essai en verrouillant bien le bras droit.'
+        },
+        {
+          id: 'demo-7',
+          studentName: 'Inès Petit',
+          groupName: '1ère G2',
+          discipline: 'Voie',
+          climbName: 'Voie n°02 — Douceur d’Automne',
+          grade: '4c',
+          date: daysAgo(5),
+          status: 'Réussi en moulinette',
+          styles: ['Dalle', 'Adhérence'],
+          effort: 4,
+          notes: 'Parfait pour l’échauffement et prendre confiance dans la hauteur.'
+        },
+        {
+          id: 'demo-8',
+          studentName: 'Inès Petit',
+          groupName: '1ère G2',
+          discipline: 'Voie',
+          climbName: 'Voie n°07 — L’Escalier',
+          grade: '5a',
+          date: daysAgo(0),
+          status: 'Réussi en moulinette',
+          styles: ['Vertical', 'Technique'],
+          effort: 6,
+          notes: 'Plus à l’aise qu’au début du cycle, je regarde mieux mes prises de pieds.'
+        },
+        {
+          id: 'demo-9',
+          studentName: 'Noah Laurent',
+          groupName: '1ère G2',
+          discipline: 'Bloc',
+          climbName: 'Bloc Vert n°5',
+          grade: '5c',
+          date: daysAgo(5),
+          status: 'Bloc réussi (à vue / flash)',
+          styles: ['Vertical', 'Technique'],
+          effort: 6,
+          notes: 'Lecture claire depuis le tapis, enchaînement propre.'
+        },
+        {
+          id: 'demo-10',
+          studentName: 'Noah Laurent',
+          groupName: '1ère G2',
+          discipline: 'Voie',
+          climbName: 'Voie n°15 — Le Mur de Verre',
+          grade: '6a+',
+          date: daysAgo(0),
+          status: 'Réussi en tête',
+          styles: ['Continuité', 'Dalle'],
+          effort: 8,
+          notes: 'Fin de voie exigeante, belle concentration jusqu’au relais.'
+        }
+      ];
+    }
+
+    let entries = [];
+    let selectedStyles = new Set();
+
+    // =========================================================================
+    // STORAGE & INITIALIZATION
+    // =========================================================================
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          const seed = getDemoEntries();
+          saveEntries(seed);
+          return seed;
+        }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('Erreur lecture localStorage:', err);
+        showToast('Impossible de lire la mémoire locale, chargement des exemples.', 'warning');
+        return getDemoEntries();
+      }
+    }
+
+    function saveEntries(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (err) {
+        console.error('Erreur sauvegarde localStorage:', err);
+        showToast('Attention : espace de stockage local saturé ou indisponible.', 'error');
+      }
+    }
+
+    function loadActiveStudent() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_STUDENT_KEY);
+        return raw ? JSON.parse(raw) : { name: 'Léa Moreau', group: '2nde B — Groupe A' };
+      } catch {
+        return { name: '', group: '' };
+      }
+    }
+
+    function saveActiveStudent(name, group) {
+      try {
+        localStorage.setItem(ACTIVE_STUDENT_KEY, JSON.stringify({ name, group }));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+const APPS_SCRIPT_URL = 'COLLEZ_VOTRE_URL_EXEC_ICI';
+let sheetRoster = [];
+
+function loadRosterFromSheet() {
+  if (!APPS_SCRIPT_URL || !APPS_SCRIPT_URL.startsWith('http')) return;
+  fetch(APPS_SCRIPT_URL)
+    .then((res) => res.json())
+    .then((data) => {
+      if (data && Array.isArray(data.eleves)) {
+        sheetRoster = data.eleves;
+        populateStudentQuickSelect();
+        populateTeacherFilters();
+      }
+    })
+    .catch(() => {});
+}
+    function initApp() {
+      entries = loadEntries();
+
+      // Set default date to today
+      const todayStr = new Date().toISOString().split('T')[0];
+      document.getElementById('climb-date').value = todayStr;
+
+      // Render style chips
+      renderStyleChips();
+
+      // Restore active student
+      const activeStudent = loadActiveStudent();
+      document.getElementById('student-name-input').value = activeStudent.name || '';
+      document.getElementById('student-group-input').value = activeStudent.group || '';
+      updateActiveStudentHeader();
+
+      // Refresh all UI components
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      updateHeaderBadges();
+      populateStudentQuickSelect();
+      renderStudentView();
+      populateTeacherFilters();
+      renderTeacherView();
+    }
+
+    // =========================================================================
+    // NAVIGATION & MODE SWITCHING
+    // =========================================================================
+    function switchMode(mode) {
+      const studentView = document.getElementById('view-student');
+      const teacherView = document.getElementById('view-teacher');
+      const tabStudent = document.getElementById('tab-student');
+      const tabTeacher = document.getElementById('tab-teacher');
+
+      if (mode === 'student') {
+        studentView.classList.remove('hidden');
+        teacherView.classList.add('hidden');
+
+        tabStudent.setAttribute('aria-selected', 'true');
+        tabStudent.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm';
+
+        tabTeacher.setAttribute('aria-selected', 'false');
+        tabTeacher.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        renderStudentView();
+      } else {
+        teacherView.classList.remove('hidden');
+        studentView.classList.add('hidden');
+
+        tabTeacher.setAttribute('aria-selected', 'true');
+        tabTeacher.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm';
+
+        tabStudent.setAttribute('aria-selected', 'false');
+        tabStudent.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        populateTeacherFilters();
+        renderTeacherView();
+      }
+    }
+
+    function updateHeaderBadges() {
+      const mobileBadge = document.getElementById('entry-count-badge-mobile');
+      if (mobileBadge) {
+        mobileBadge.textContent = `${entries.length} saisie${entries.length > 1 ? 's' : ''}`;
+      }
+    }
+
+    // =========================================================================
+    // HELPER FUNCTIONS (GRADES, STATUS, DATES, ESCAPING)
+    // =========================================================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatDateFR(dateStr) {
+      if (!dateStr) return '—';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getGradeRank(grade) {
+      if (!grade) return 0;
+      const normalized = grade.trim().toLowerCase();
+      if (GRADE_RANK_MAP[normalized] !== undefined) {
+        return GRADE_RANK_MAP[normalized];
+      }
+      // Fallback for custom grades containing numbers (e.g., "Niveau 3")
+      const numMatch = normalized.match(/\d+/);
+      return numMatch ? parseInt(numMatch[0], 10) : 0.1;
+    }
+
+    function getHighestGrade(list) {
+      if (!list || list.length === 0) return '—';
+      let best = list[0].grade;
+      let bestRank = getGradeRank(best);
+      for (const item of list) {
+        const r = getGradeRank(item.grade);
+        if (r > bestRank) {
+          best = item.grade;
+          bestRank = r;
+        }
+      }
+      return best || '—';
+    }
+
+    function isSuccessStatus(status) {
+      if (!status) return false;
+      const s = status.toLowerCase();
+      return s.includes('réussi') || s.includes('flash') || s.includes('en tête') || s.includes('moulinette');
+    }
+
+    function isPureFailureOrProject(status) {
+      if (!status) return false;
+      const s = status.toLowerCase();
+      return s.includes('projet') || s.includes('chute') || s.includes('essai en cours');
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Réussi en tête' || status === 'Bloc réussi (à vue / flash)') {
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      }
+      if (status === 'Réussi en moulinette' || status === 'Bloc réussi (avec essais)') {
+        return 'bg-teal-100 text-teal-800 border-teal-200';
+      }
+      if (status === 'Essai en cours / Projet') {
+        return 'bg-amber-100 text-amber-800 border-amber-200';
+      }
+      return 'bg-rose-100 text-rose-800 border-rose-200';
+    }
+
+    function getEffortLabel(val) {
+      const n = Number(val);
+      if (n <= 2) return 'Très léger';
+      if (n <= 4) return 'Facile';
+      if (n <= 6) return 'Soutenu';
+      if (n <= 8) return 'Difficile';
+      return 'Maximal';
+    }
+
+    function updateEffortBadge(val) {
+      const badge = document.getElementById('effort-value-badge');
+      badge.textContent = `${val} / 10 — ${getEffortLabel(val)}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+
+      toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium shadow-lg fade-in ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <span>${escapeHTML(message)}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-white/75 hover:text-white font-bold px-1">✕</button>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 3600);
+    }
+
+    // =========================================================================
+    // STUDENT VIEW LOGIC
+    // =========================================================================
+    function renderStyleChips() {
+      const container = document.getElementById('style-chips');
+      container.innerHTML = STYLE_OPTIONS.map((style) => {
+        const active = selectedStyles.has(style);
+        return `
+          <button
+            type="button"
+            onclick="toggleStyleChip('${escapeHTML(style)}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              active
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">
+            ${escapeHTML(style)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleStyleChip(style) {
+      if (selectedStyles.has(style)) {
+        selectedStyles.delete(style);
+      } else {
+        selectedStyles.add(style);
+      }
+      renderStyleChips();
+    }
+
+    function toggleCustomGrade() {
+      const selectEl = document.getElementById('climb-grade');
+      const customEl = document.getElementById('climb-grade-custom');
+      const isHidden = customEl.classList.contains('hidden');
+
+      if (isHidden) {
+        customEl.classList.remove('hidden');
+        customEl.focus();
+        selectEl.classList.add('opacity-60');
+      } else {
+        customEl.classList.add('hidden');
+        customEl.value = '';
+        selectEl.classList.remove('opacity-60');
+      }
+    }
+
+    function populateStudentQuickSelect() {
+      const selectEl = document.getElementById('student-quick-select');
+      const currentName = document.getElementById('student-name-input').value.trim();
+
+      // Unique students map
+      const studentsMap = new Map();
+      entries.forEach((e) => {
+        const key = e.studentName.trim();
+        if (key && !studentsMap.has(key)) {
+          studentsMap.set(key, e.groupName || '');
+        }
+      });
+
+      const sortedNames = Array.from(studentsMap.keys()).sort((a, b) => a.localeCompare(b, 'fr'));
+
+      selectEl.innerHTML = '<option value="">-- Choisir ou saisir ci-contre --</option>';
+      sortedNames.forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        const grp = studentsMap.get(name);
+        opt.textContent = grp ? `${name} (${grp})` : name;
+        if (name.toLowerCase() === currentName.toLowerCase()) {
+          opt.selected = true;
+        }
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function handleQuickStudentSelect(name) {
+      if (!name) return;
+      const foundEntry = entries.find((e) => e.studentName.trim() === name);
+      document.getElementById('student-name-input').value = name;
+      if (foundEntry && foundEntry.groupName) {
+        document.getElementById('student-group-input').value = foundEntry.groupName;
+      }
+      handleStudentIdentityChange();
+    }
+
+    function handleStudentIdentityChange() {
+      const name = document.getElementById('student-name-input').value.trim();
+      const group = document.getElementById('student-group-input').value.trim();
+      saveActiveStudent(name, group);
+      updateActiveStudentHeader();
+      populateStudentQuickSelect();
+      renderStudentView();
+    }
+
+    function updateActiveStudentHeader() {
+      const name = document.getElementById('student-name-input').value.trim();
+      const group = document.getElementById('student-group-input').value.trim();
+      const display = document.getElementById('active-student-display');
+
+      if (!name) {
+        display.textContent = 'Non renseigné';
+        display.className = 'text-sm font-semibold text-amber-600';
+      } else {
+        display.textContent = group ? `${name} • ${group}` : name;
+        display.className = 'text-sm font-bold text-emerald-700';
+      }
+    }
+
+    function handleClimbSubmit(event) {
+      event.preventDefault();
+
+      const studentName = document.getElementById('student-name-input').value.trim();
+      const groupName = document.getElementById('student-group-input').value.trim();
+      const discipline = document.getElementById('climb-discipline').value;
+      const climbName = document.getElementById('climb-name').value.trim();
+      const customGradeEl = document.getElementById('climb-grade-custom');
+      const grade = !customGradeEl.classList.contains('hidden') && customGradeEl.value.trim()
+        ? customGradeEl.value.trim()
+        : document.getElementById('climb-grade').value;
+      const date = document.getElementById('climb-date').value;
+      const status = document.getElementById('climb-status').value;
+      const effort = Number(document.getElementById('climb-effort').value) || 5;
+      const notes = document.getElementById('climb-notes').value.trim();
+
+      if (!studentName) {
+        showToast('Veuillez indiquer votre prénom et nom en haut de la page.', 'warning');
+        document.getElementById('student-name-input').focus();
+        return;
+      }
+
+      if (!climbName) {
+        showToast('Veuillez saisir le nom ou numéro de voie / bloc.', 'warning');
+        document.getElementById('climb-name').focus();
+        return;
+      }
+
+      const newEntry = {
+        id: 'climb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        studentName,
+        groupName,
+        discipline,
+        climbName,
+        grade,
+        date,
+        status,
+        styles: Array.from(selectedStyles),
+        effort,
+        notes
+      };
+
+      entries.unshift(newEntry);
+      saveEntries(entries);
+      saveActiveStudent(studentName, groupName);
+        const APPS_SCRIPT_URL = 'COLLEZ_VOTRE_URL_EXEC_ICI';
+if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith('http')) {
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      date: newEntry.date,
+      eleve: newEntry.studentName,
+      classe: newEntry.groupName || '',
+      voie: newEntry.climbName,
+      cotation: newEntry.grade,
+      reussite: newEntry.status,
+      essais: newEntry.discipline || 'Voie',
+      ressenti: newEntry.effort ?? '',
+      commentaire: [
+        newEntry.notes || '',
+        (newEntry.styles && newEntry.styles.length) ? `Style : ${newEntry.styles.join(', ')}` : ''
+      ].filter(Boolean).join(' | ')
+    })
+  }).catch(() => {});
+}
+
+      // Reset climb-specific fields while keeping student identity & date
+      document.getElementById('climb-name').value = '';
+      document.getElementById('climb-notes').value = '';
+      document.getElementById('climb-effort').value = '6';
+      updateEffortBadge(6);
+      selectedStyles.clear();
+      renderStyleChips();
+
+      if (!customGradeEl.classList.contains('hidden')) {
+        customGradeEl.value = '';
+        customGradeEl.classList.add('hidden');
+        document.getElementById('climb-grade').classList.remove('opacity-60');
+      }
+
+      refreshAllViews();
+      showToast(`Réalisation enregistrée pour ${studentName} (${grade}) !`, 'success');
+    }
+
+    function deleteEntry(id) {
+      const idx = entries.findIndex((e) => e.id === id);
+      if (idx === -1) return;
+      entries.splice(idx, 1);
+      saveEntries(entries);
+      refreshAllViews();
+      showToast('Entrée supprimée.', 'info');
+    }
+
+    function renderStudentView() {
+      const studentName = document.getElementById('student-name-input').value.trim();
+
+      const studentEntries = studentName
+        ? entries
+            .filter((e) => e.studentName.trim().toLowerCase() === studentName.toLowerCase())
+            .sort((a, b) => b.date.localeCompare(a.date))
+        : [];
+
+      // KPIs
+      const total = studentEntries.length;
+      const successCount = studentEntries.filter((e) => isSuccessStatus(e.status) && !isPureFailureOrProject(e.status)).length;
+      const leadCount = studentEntries.filter((e) => e.status === 'Réussi en tête').length;
+      const maxGrade = getHighestGrade(studentEntries);
+      const avgEffort = total > 0
+        ? (studentEntries.reduce((acc, item) => acc + (Number(item.effort) || 0), 0) / total).toFixed(1)
+        : '—';
+
+      document.getElementById('student-kpi-total').textContent = total;
+      document.getElementById('student-kpi-success').textContent = `${successCount} réussi(s)`;
+      document.getElementById('student-kpi-max-grade').textContent = maxGrade;
+      document.getElementById('student-kpi-lead').textContent = leadCount;
+      document.getElementById('student-kpi-effort').textContent = avgEffort === '—' ? '—' : `${avgEffort}/10`;
+
+      // Breakdown by grade
+      const breakdownEl = document.getElementById('student-grade-breakdown');
+      const breakdownSubtitle = document.getElementById('student-breakdown-subtitle');
+
+      if (!studentName) {
+        breakdownSubtitle.textContent = 'Sélectionnez ou saisissez un élève';
+        breakdownEl.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Renseignez un nom d’élève pour voir sa répartition par cotation.</p>`;
+      } else if (total === 0) {
+        breakdownSubtitle.textContent = studentName;
+        breakdownEl.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Aucune voie ou bloc enregistré pour ${escapeHTML(studentName)} pour l’instant.</p>`;
+      } else {
+        breakdownSubtitle.textContent = `${studentName} • ${total} passage${total > 1 ? 's' : ''}`;
+        const gradeCounts = new Map();
+        studentEntries.forEach((item) => {
+          const g = item.grade || 'Non précisé';
+          gradeCounts.set(g, (gradeCounts.get(g) || 0) + 1);
+        });
+
+        const sortedGrades = Array.from(gradeCounts.entries()).sort((a, b) => getGradeRank(b[0]) - getGradeRank(a[0]));
+
+        breakdownEl.innerHTML = sortedGrades.map(([grade, count]) => {
+          const pct = Math.round((count / total) * 100);
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-800 font-bold">${escapeHTML(grade)}</span>
+                <span class="text-slate-500">${count} (${pct}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // History List
+      const historyEl = document.getElementById('student-history-list');
+      const historyCount = document.getElementById('student-history-count');
+      const historySubtitle = document.getElementById('student-history-subtitle');
+
+      historyCount.textContent = `${total} entrée${total > 1 ? 's' : ''}`;
+      historySubtitle.textContent = studentName
+        ? `Réalisations de ${studentName}`
+        : 'Renseignez un nom d’élève pour afficher son historique';
+
+      if (!studentName) {
+        historyEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">Aucun élève sélectionné</p>
+            <p class="text-xs text-slate-500 mt-1">Choisissez un élève dans la liste ou saisissez votre prénom et nom.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (studentEntries.length === 0) {
+        historyEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">Aucune saisie pour ${escapeHTML(studentName)}</p>
+            <p class="text-xs text-slate-500 mt-1">Utilisez le formulaire à gauche pour enregistrer votre première voie ou bloc.</p>
+          </div>
+        `;
+        return;
+      }
+
+      historyEl.innerHTML = studentEntries.map((item) => {
+        const styleBadges = (item.styles || [])
+          .map((st) => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHTML(st)}</span>`)
+          .join('');
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white p-4 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">
+                    ${escapeHTML(item.grade)}
+                  </span>
+                  <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    ${escapeHTML(item.discipline || 'Voie')}
+                  </span>
+                  <h4 class="text-sm sm:text-base font-bold text-slate-900">
+                    ${escapeHTML(item.climbName)}
+                  </h4>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  Séance du <strong class="text-slate-700">${formatDateFR(item.date)}</strong> • Effort : <strong class="text-slate-700">${item.effort || '—'}/10</strong>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadgeClass(item.status)}">
+                  ${escapeHTML(item.status)}
+                </span>
+                <button
+                  type="button"
+                  title="Supprimer cette saisie"
+                  onclick="deleteEntry('${item.id}')"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            ${styleBadges ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${styleBadges}</div>` : ''}
+
+            ${item.notes ? `
+              <p class="mt-2.5 text-xs sm:text-sm text-slate-600 bg-white rounded-lg border border-slate-200/70 px-3 py-2 italic">
+                « ${escapeHTML(item.notes)} »
+              </p>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TEACHER VIEW LOGIC
+    // =========================================================================
+    function populateTeacherFilters() {
+      const studentSelect = document.getElementById('filter-student');
+      const groupSelect = document.getElementById('filter-group');
+      const gradeSelect = document.getElementById('filter-grade');
+
+      const prevStudent = studentSelect.value;
+      const prevGroup = groupSelect.value;
+      const prevGrade = gradeSelect.value;
+
+      const students = Array.from(new Set(entries.map((e) => e.studentName.trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'fr'));
+
+      const groups = Array.from(new Set(entries.map((e) => (e.groupName || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'fr'));
+
+      const grades = Array.from(new Set(entries.map((e) => (e.grade || '').trim()).filter(Boolean)))
+        .sort((a, b) => getGradeRank(a) - getGradeRank(b));
+
+      studentSelect.innerHTML = '<option value="ALL">Tous les élèves</option>' +
+        students.map((s) => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+      if (students.includes(prevStudent)) studentSelect.value = prevStudent;
+
+      groupSelect.innerHTML = '<option value="ALL">Toutes les classes</option>' +
+        groups.map((g) => `<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`).join('');
+      if (groups.includes(prevGroup)) groupSelect.value = prevGroup;
+
+      gradeSelect.innerHTML = '<option value="ALL">Toutes cotations</option>' +
+        grades.map((gr) => `<option value="${escapeHTML(gr)}">${escapeHTML(gr)}</option>`).join('');
+      if (grades.includes(prevGrade)) gradeSelect.value = prevGrade;
+    }
+
+    function getFilteredTeacherEntries() {
+      const fStudent = document.getElementById('filter-student').value;
+      const fGroup = document.getElementById('filter-group').value;
+      const fGrade = document.getElementById('filter-grade').value;
+      const fDate = document.getElementById('filter-date').value;
+
+      return entries
+        .filter((e) => {
+          if (fStudent !== 'ALL' && e.studentName.trim() !== fStudent) return false;
+          if (fGroup !== 'ALL' && (e.groupName || '').trim() !== fGroup) return false;
+          if (fGrade !== 'ALL' && (e.grade || '').trim() !== fGrade) return false;
+          if (fDate && e.date !== fDate) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function resetTeacherFilters() {
+      document.getElementById('filter-student').value = 'ALL';
+      document.getElementById('filter-group').value = 'ALL';
+      document.getElementById('filter-grade').value = 'ALL';
+      document.getElementById('filter-date').value = '';
+      renderTeacherView();
+    }
+
+    function selectStudentFromTeacherCard(studentName) {
+      document.getElementById('filter-student').value = studentName;
+      renderTeacherView();
+      document.getElementById('teacher-entries-tbody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderTeacherView() {
+      const filtered = getFilteredTeacherEntries();
+
+      // Group entries by student across ALL entries for accurate per-student overview,
+      // while also respecting active filters when displaying filtered subsets
+      const studentMap = new Map();
+      entries.forEach((item) => {
+        const name = item.studentName.trim() || 'Élève sans nom';
+        if (!studentMap.has(name)) {
+          studentMap.set(name, {
+            name,
+            group: item.groupName || 'Non précisée',
+            items: []
+          });
+        }
+        studentMap.get(name).items.push(item);
+      });
+
+      const activeStudentFilter = document.getElementById('filter-student').value;
+      const activeGroupFilter = document.getElementById('filter-group').value;
+
+      const displayedStudents = Array.from(studentMap.values())
+        .filter((st) => {
+          if (activeStudentFilter !== 'ALL' && st.name !== activeStudentFilter) return false;
+          if (activeGroupFilter !== 'ALL' && st.group.trim() !== activeGroupFilter) return false;
+          return true;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+
+      // Global Teacher KPIs (based on filtered entries)
+      const uniqueFilteredStudents = new Set(filtered.map((e) => e.studentName.trim()));
+      const successFiltered = filtered.filter((e) => isSuccessStatus(e.status) && !isPureFailureOrProject(e.status)).length;
+      const successRate = filtered.length > 0 ? `${Math.round((successFiltered / filtered.length) * 100)}%` : '—';
+
+      document.getElementById('teacher-kpi-students').textContent = uniqueFilteredStudents.size;
+      document.getElementById('teacher-kpi-climbs').textContent = filtered.length;
+      document.getElementById('teacher-kpi-max-grade').textContent = getHighestGrade(filtered);
+      document.getElementById('teacher-kpi-success-rate').textContent = successRate;
+
+      // Student Summary Cards
+      const summariesContainer = document.getElementById('teacher-student-summaries');
+      document.getElementById('student-summary-count').textContent =
+        `${displayedStudents.length} élève${displayedStudents.length > 1 ? 's' : ''}`;
+
+      if (displayedStudents.length === 0) {
+        summariesContainer.innerHTML = `
+          <div class="col-span-full rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            Aucun élève ne correspond aux filtres sélectionnés.
+          </div>
+        `;
+      } else {
+        summariesContainer.innerHTML = displayedStudents.map((st) => {
+          const sortedItems = [...st.items].sort((a, b) => b.date.localeCompare(a.date));
+          const count = sortedItems.length;
+          const maxGr = getHighestGrade(sortedItems);
+          const lastDate = sortedItems[0] ? formatDateFR(sortedItems[0].date) : '—';
+          const leadCnt = sortedItems.filter((i) => i.status === 'Réussi en tête').length;
+          const okCnt = sortedItems.filter((i) => isSuccessStatus(i.status) && !isPureFailureOrProject(i.status)).length;
+
+          // Progression preview: oldest grade -> newest grade if >= 2 items
+          const chronological = [...st.items].sort((a, b) => a.date.localeCompare(b.date));
+          const firstGrade = chronological[0]?.grade || '—';
+          const latestGrade = chronological[chronological.length - 1]?.grade || '—';
+          const isSelected = activeStudentFilter === st.name;
+
+          return `
+            <div
+              onclick="selectStudentFromTeacherCard('${escapeHTML(st.name.replace(/'/g, "\\'"))}')"
+              class="cursor-pointer rounded-xl border p-4 transition ${
+                isSelected
+                  ? 'border-emerald-600 bg-emerald-50/40 ring-2 ring-emerald-500/20'
+                  : 'border-slate-200 bg-slate-50/50 hover:bg-white hover:border-emerald-300'
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-base">${escapeHTML(st.name)}</h4>
+                  <span class="inline-block text-xs font-medium text-slate-500">${escapeHTML(st.group)}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                  Max ${escapeHTML(maxGr)}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-200/70 text-center">
+                <div>
+                  <span class="block text-[11px] text-slate-500">Voies/Blocs</span>
+                  <span class="text-sm font-extrabold text-slate-900">${count}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-slate-500">Réussis</span>
+                  <span class="text-sm font-extrabold text-emerald-700">${okCnt}/${count}</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] text-slate-500">En tête</span>
+                  <span class="text-sm font-extrabold text-slate-900">${leadCnt}</span>
+                </div>
+              </div>
+
+              <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+                <span>Progression : <strong class="text-slate-700">${escapeHTML(firstGrade)} → ${escapeHTML(latestGrade)}</strong></span>
+                <span>Dernier : <strong class="text-slate-700">${lastDate}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Detailed Entries Table & Mobile Cards
+      const tbody = document.getElementById('teacher-entries-tbody');
+      const mobileCards = document.getElementById('teacher-entries-cards');
+      document.getElementById('teacher-entries-count').textContent =
+        `${filtered.length} saisie${filtered.length > 1 ? 's' : ''}`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 text-center text-sm text-slate-500">
+              Aucune saisie ne correspond aux critères de filtrage actuels.
+            </td>
+          </tr>
+        `;
+        mobileCards.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            Aucune saisie ne correspond aux critères de filtrage actuels.
+          </div>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => {
+        const stylesText = (item.styles && item.styles.length > 0) ? item.styles.join(', ') : '—';
+        return `
+          <tr class="hover:bg-slate-50/90 transition align-top">
+            <td class="py-3.5 px-3 whitespace-nowrap font-medium text-slate-700">
+              ${formatDateFR(item.date)}
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-bold text-slate-900">${escapeHTML(item.studentName)}</div>
+              <div class="text-xs text-slate-500">${escapeHTML(item.groupName || '—')}</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-semibold text-slate-900">${escapeHTML(item.climbName)}</div>
+              <div class="text-xs text-slate-400">${escapeHTML(item.discipline || 'Voie')}</div>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                ${escapeHTML(item.grade)}
+              </span>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(item.status)}">
+                ${escapeHTML(item.status)}
+              </span>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="text-xs font-medium text-slate-700">${escapeHTML(stylesText)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Effort : ${item.effort || '—'}/10</div>
+            </td>
+            <td class="py-3.5 px-3 max-w-xs">
+              <p class="text-xs text-slate-600 leading-relaxed">${escapeHTML(item.notes || '—')}</p>
+            </td>
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              <button
+                type="button"
+                title="Supprimer cette saisie"
+                onclick="deleteEntry('${item.id}')"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileCards.innerHTML = filtered.map((item) => {
+        const stylesText = (item.styles && item.styles.length > 0) ? item.styles.join(' • ') : 'Profil non précisé';
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-slate-500">${formatDateFR(item.date)} • ${escapeHTML(item.groupName || 'Sans groupe')}</div>
+                <div class="text-base font-bold text-slate-900">${escapeHTML(item.studentName)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">
+                ${escapeHTML(item.grade)}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-sm font-semibold text-slate-800">${escapeHTML(item.climbName)} (${escapeHTML(item.discipline || 'Voie')})</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(item.status)}">
+                ${escapeHTML(item.status)}
+              </span>
+            </div>
+
+            <div class="text-xs text-slate-500">
+              ${escapeHTML(stylesText)} • Effort : <strong class="text-slate-700">${item.effort || '—'}/10</strong>
+            </div>
+
+            ${item.notes ? `<p class="text-xs text-slate-600 bg-white rounded-lg border border-slate-200/70 p-2.5 italic">« ${escapeHTML(item.notes)} »</p>` : ''}
+
+            <div class="flex justify-end pt-1">
+              <button
+                type="button"
+                onclick="deleteEntry('${item.id}')"
+                class="text-xs font-semibold text-rose-600 hover:underline">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CSV EXPORT & DATA MANAGEMENT ACTIONS
+    // =========================================================================
+    function escapeCSVCell(val) {
+      const str = String(val ?? '');
+      // Prefix formulas if starting with =, +, -, @ for spreadsheet safety
+      const safeStr = /^[=+\-@]/.test(str) ? `'${str}` : str;
+      return `"${safeStr.replace(/"/g, '""')}"`;
+    }
+
+    function exportFilteredCSV() {
+      const rows = getFilteredTeacherEntries();
+      if (rows.length === 0) {
+        showToast('Aucune donnée à exporter avec les filtres actuels.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Date',
+        'Élève',
+        'Classe / Groupe',
+        'Type',
+        'Voie / Bloc',
+        'Cotation',
+        'Statut',
+        'Profil / Style',
+        'Effort (/10)',
+        'Ressentis / Remarques'
+      ];
+
+      const csvLines = [
+        headers.map(escapeCSVCell).join(';'),
+        ...rows.map((item) => [
+          formatDateFR(item.date),
+          item.studentName,
+          item.groupName || '',
+          item.discipline || 'Voie',
+          item.climbName,
+          item.grade,
+          item.status,
+          (item.styles || []).join(', '),
+          item.effort ?? '',
+          item.notes || ''
+        ].map(escapeCSVCell).join(';'))
+      ];
+
+      // Add UTF-8 BOM so Excel opens French accents properly
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().split('T')[0];
+      link.href = url;
+      link.download = `suivi-escalade-${stamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Export CSV généré (${rows.length} ligne${rows.length > 1 ? 's' : ''}).`, 'success');
+    }
+
+    function restoreDemoData() {
+      entries = getDemoEntries();
+      saveEntries(entries);
+      resetTeacherFilters();
+      refreshAllViews();
+      showToast('Exemples de grimpe restaurés.', 'success');
+    }
+
+    function openClearConfirmModal() {
+      const modal = document.getElementById('clear-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClearConfirmModal() {
+      const modal = document.getElementById('clear-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmClearAllData() {
+      entries = [];
+      saveEntries(entries);
+      closeClearConfirmModal();
+      resetTeacherFilters();
+      refreshAllViews();
+      showToast('Toutes les saisies ont été effacées.', 'info');
+    }
+
+    // Boot application
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
